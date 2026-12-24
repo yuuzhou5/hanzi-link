@@ -6,11 +6,20 @@
     onclose: () => void
     children: Snippet
     actions: Snippet
+    focusLast?: boolean
   }
-  let { title, onclose, children, actions }: Props = $props()
+  let { title, onclose, children, actions, focusLast = false }: Props = $props()
 </script>
 
-<dialog aria-labelledby="modal-title" {onclose} {@attach (el) => el.showModal()}>
+<dialog
+  aria-labelledby="modal-title"
+  {onclose}
+  {@attach (el) => {
+    el.showModal()
+    // foco inicial no botão primário só quando o diálogo pede
+    if (focusLast) el.querySelector<HTMLButtonElement>('.actions button:last-child')?.focus()
+  }}
+>
   <h2 id="modal-title">{title}</h2>
   <div class="text">{@render children()}</div>
   <div class="actions">{@render actions()}</div>

@@ -26,8 +26,11 @@ const zhCN: Messages = {
   helpIntro:
     '输入由两个或以上汉字组成的简体中文词语。它需要与词网中的任意一个词有相同的汉字，并会连接到所有匹配的词。',
   helpExample: '例如：学生可连接生日和学校。',
-  helpRules: '每答对一个得 1 分，并重置 30 秒倒计时。拖动可移动词网，滚轮或双指可缩放。',
+  helpRules: '每答对一个得 1 分，并重置 30 秒倒计时。拖动可移动词网，滚轮或双指可缩放。按 Esc 可暂停游戏。',
   gotIt: '知道了',
+  pauseTitle: '游戏已暂停',
+  pauseBody: '计时已暂停。',
+  resume: '继续',
   overTitle: '时间到',
   overBody: (words, seed, record) => `你从 ${seed} 出发连接了 ${words} 个词。最高纪录：${record}。`,
   viewWeb: '查看词网',

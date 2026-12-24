@@ -13,10 +13,11 @@
 
   const game = untrack(() => new Game(dictionary))
   let typed = $state('')
-  let modal = $state<'help' | 'over' | null>(null)
+  let modal = $state<'help' | 'over' | 'pause' | null>(null)
   let height = $state(innerHeight)
   let choosing = false
   let stepped = -Infinity
+  let compositionEnd = -Infinity
 
   let field: HTMLInputElement
   let status: HTMLElement
@@ -83,8 +84,35 @@
     if (e.timeStamp - stepped > 100) endChoice(true)
   }
   function pickKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && choosing) endChoice(true)
-    else if (e.key.startsWith('Arrow') && !e.altKey) stepped = e.timeStamp
+    if (e.key === 'Escape' && choosing) {
+      e.preventDefault() // o mesmo Esc não pode chegar à janela e pausar de novo
+      endChoice(true)
+    } else if (e.key.startsWith('Arrow') && !e.altKey) stepped = e.timeStamp
+  }
+
+  function onWindowKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return
+    // IME: o Esc que cancela a composição não pausa
+    if (e.isComposing || e.keyCode === 229) return
+    // o Safari pode encerrar a composição antes do keydown que a confirmou
+    const justEnded = performance.now() - compositionEnd < 100
+    if (modal === 'pause') {
+      e.preventDefault() // controla o fechamento e impede o nativo de agir na repetição
+      if (!e.repeat && !justEnded) closeModal()
+      return
+    }
+    if (e.repeat) return
+    if (justEnded) {
+      e.preventDefault()
+      return
+    }
+    if (modal) return // o fechamento nativo dos outros diálogos fica como está
+    // consome o Esc: não pode fechar o diálogo recém-aberto nem travar o nativo depois
+    e.preventDefault()
+    if (choosing || game.phase !== 'playing') return
+    game.pause()
+    if (over) return // o efeito abre só o diálogo de fim de jogo
+    modal = 'pause'
   }
 
   $effect(() => {
@@ -107,6 +135,7 @@
   })
 </script>
 
+<svelte:window onkeydown={onWindowKeydown} />
 <main class={{ over }}>
   <WordWeb graph={game.graph} {typed} overview={over} {area} />
 
@@ -149,6 +178,7 @@
           bind:value={typed}
           oninput={() => game.start()}
           oncompositionstart={() => game.start()}
+          oncompositionend={() => (compositionEnd = performance.now())}
           {onkeydown}
           disabled={over}
           lang="zh-CN"
@@ -178,6 +208,14 @@
       {#snippet actions()}
         <button onclick={() => (modal = null)}>{t.viewWeb}</button>
         <button onclick={restart}>{t.playAgain}</button>
+      {/snippet}
+    </Modal>
+  {:else if modal === 'pause'}
+    <Modal title={t.pauseTitle} onclose={closeModal} focusLast>
+      <p>{t.pauseBody}</p>
+      {#snippet actions()}
+        <button onclick={restart}>{t.restart}</button>
+        <button onclick={closeModal}>{t.resume}</button>
       {/snippet}
     </Modal>
   {/if}

@@ -69,6 +69,7 @@ test('todos os idiomas têm as mesmas chaves e mensagens parametrizadas', () => 
     expect(messages[locale].webLabel(['学生', '生日'])).toContain('学生')
     expect(messages[locale].rejectedUsed('学生')).toContain('学生')
     expect(messages[locale].rejectedUnknown('学生')).toContain('学生')
+    expect(messages[locale].helpRules).toContain('Esc')
   }
 })
 

@@ -26,6 +26,9 @@ export interface Messages {
   helpRules: string
   gotIt: string
   overTitle: string
+  pauseTitle: string
+  pauseBody: string
+  resume: string
   overBody: (words: number, seed: string, record: number) => string
   viewWeb: string
 }

@@ -60,6 +60,18 @@ test('a pausa congela o tempo', () => {
   expect(game.remaining).toBe(25_000)
 })
 
+test('pausar no instante em que o tempo acaba encerra a partida', () => {
+  const game = new Game(dictionary, 0)
+  game.start()
+  vi.advanceTimersByTime(TURN_MS)
+  game.pause()
+  expect(game.phase).toBe('over')
+  expect(game.remaining).toBe(0)
+  expect(game.message).toEqual({ kind: 'over' })
+  game.resume()
+  expect(game.phase).toBe('over')
+})
+
 test('a mensagem guarda dados neutros de idioma', () => {
   const game = new Game(dictionary, 0)
   expect(game.message).toEqual({ kind: 'start' })

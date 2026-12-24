@@ -4,6 +4,7 @@ export type Locale = (typeof LOCALES)[number]
 export interface Messages {
   loading: string
   loadError: string
+  menu: string
   howToPlay: string
   restart: string
   language: string

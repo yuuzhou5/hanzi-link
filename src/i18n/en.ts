@@ -3,6 +3,7 @@ import type { Messages } from './types'
 const en: Messages = {
   loading: 'Loading dictionary',
   loadError: 'Could not load the dictionary. Reload the page.',
+  menu: 'Menu',
   howToPlay: 'How to play',
   restart: 'Restart',
   language: 'Language',

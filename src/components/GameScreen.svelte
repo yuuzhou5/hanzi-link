@@ -15,6 +15,28 @@
   let typed = $state('')
   let modal = $state<'help' | 'over' | 'pause' | null>(null)
   let height = $state(innerHeight)
+  let offset = $state(0)
+  let menuOpen = $state(false)
+  let navigation: HTMLElement
+  let menuButton: HTMLButtonElement
+
+  function closeMenu() {
+    if (!menuOpen) return
+    menuOpen = false
+    choosing = false
+    if (!modal) game.resume()
+  }
+
+  function toggleMenu() {
+    if (menuOpen) return closeMenu()
+    game.pause()
+    if (!over) menuOpen = true
+  }
+
+  function dismissMenu(event: Event) {
+    if (menuOpen && !event.composedPath().includes(navigation)) closeMenu()
+  }
+
   let choosing = false
   let stepped = -Infinity
   let compositionEnd = -Infinity
@@ -39,6 +61,7 @@
     field.focus()
   }
   function restart() {
+    menuOpen = false
     modal = null
     typed = ''
     choosing = false
@@ -46,6 +69,7 @@
     focusField()
   }
   function help() {
+    menuOpen = false
     choosing = false
     game.pause()
     if (!over) modal = 'help'
@@ -57,6 +81,7 @@
   }
   function submit(e: SubmitEvent) {
     e.preventDefault()
+    if (menuOpen) return
     if (over) return restart()
     if (game.submit(typed)) typed = ''
     field.focus()
@@ -72,9 +97,10 @@
     game.pause()
   }
   function endChoice(refocus: boolean) {
-    if (!choosing) return
+    if (!choosing && !(menuOpen && refocus)) return
     choosing = false
-    if (!modal && !over) game.resume()
+    if (menuOpen && refocus) closeMenu()
+    else if (!menuOpen && !modal) game.resume()
     if (refocus) focusField()
   }
   function choose(e: Event) {
@@ -92,6 +118,12 @@
 
   function onWindowKeydown(e: KeyboardEvent) {
     if (e.key !== 'Escape' || e.defaultPrevented) return
+    if (menuOpen) {
+      e.preventDefault()
+      closeMenu()
+      menuButton.focus()
+      return
+    }
     // IME: o Esc que cancela a composição não pausa
     if (e.isComposing || e.keyCode === 229) return
     // o Safari pode encerrar a composição antes do keydown que a confirmou
@@ -118,45 +150,73 @@
   $effect(() => {
     if (!over) return
     typed = ''
+    menuOpen = false
     modal = 'over'
   })
 
   onMount(() => {
     field.focus()
+    // Ao passar para o layout desktop, o botão desaparece e a pausa termina.
+    const observer = new ResizeObserver(() => {
+      if (!menuButton.offsetWidth) closeMenu()
+    })
+    observer.observe(menuButton)
     const timer = setInterval(() => game.tick(), 100)
     // no iOS só o visualViewport encolhe quando o teclado abre
-    const measure = () => (height = visualViewport?.height ?? innerHeight)
+    const measure = () => {
+      height = visualViewport?.height ?? innerHeight
+      offset = visualViewport?.offsetTop ?? 0
+    }
     measure()
+    window.addEventListener('resize', measure)
     visualViewport?.addEventListener('resize', measure)
+    visualViewport?.addEventListener('scroll', measure)
     return () => {
+      observer.disconnect()
       clearInterval(timer)
+      window.removeEventListener('resize', measure)
+      visualViewport?.removeEventListener('scroll', measure)
       visualViewport?.removeEventListener('resize', measure)
     }
   })
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} />
+<svelte:window onpointerdown={dismissMenu} onfocusin={dismissMenu} onkeydown={onWindowKeydown} />
 <main class={{ over }}>
   <WordWeb graph={game.graph} {typed} overview={over} {area} />
 
-  <div class="hud" style:height="{height}px">
+  <div class={['hud', { compact: height < 560 }]} style:top="{offset}px" style:height="{height}px">
     <div class="bar"><i style:transform="scaleX({game.remaining / TURN_MS})"></i></div>
     <h1>Hanzi Link</h1>
-    <nav>
-      <button onclick={help}>{t.howToPlay}</button>
-      <button onclick={restart}>{t.restart}</button>
-      <select
-        value={i18n.locale}
-        aria-label={t.language}
-        onfocus={beginChoice}
-        onblur={() => endChoice(false)}
-        onchange={choose}
-        onkeydown={pickKey}
+    <nav bind:this={navigation}>
+      <button
+        class="toggle"
+        bind:this={menuButton}
+        aria-label={t.menu}
+        aria-expanded={menuOpen}
+        aria-controls="game-actions"
+        onclick={toggleMenu}
       >
-        {#each LOCALES as code (code)}
-          <option value={code} onclick={() => endChoice(true)}>{LOCALE_NAMES[code]}</option>
-        {/each}
-      </select>
+        <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d={menuOpen ? 'M5 5L19 19M19 5L5 19' : 'M3 5H21M3 12H21M3 19H21'} />
+        </svg>
+      </button>
+      <div id="game-actions" class={['actions', { open: menuOpen }]}>
+        <button onclick={help}>{t.howToPlay}</button>
+        <button onclick={restart}>{t.restart}</button>
+        <select
+          value={i18n.locale}
+          aria-label={t.language}
+          onfocus={beginChoice}
+          onblur={() => endChoice(false)}
+          onchange={choose}
+          onkeydown={pickKey}
+        >
+          {#each LOCALES as code (code)}
+            <option value={code} onclick={() => endChoice(true)}>{LOCALE_NAMES[code]}</option>
+          {/each}
+        </select>
+      </div>
     </nav>
 
     <div class="status" bind:this={status}>
@@ -176,8 +236,8 @@
         <input
           bind:this={field}
           bind:value={typed}
-          oninput={() => game.start()}
-          oncompositionstart={() => game.start()}
+          oninput={() => !menuOpen && game.start()}
+          oncompositionstart={() => !menuOpen && game.start()}
           oncompositionend={() => (compositionEnd = performance.now())}
           {onkeydown}
           disabled={over}
@@ -268,6 +328,12 @@
   nav {
     right: 24px;
     top: 20px;
+    z-index: 1;
+  }
+  .toggle {
+    display: none;
+  }
+  .actions {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -400,57 +466,93 @@
     }
   }
   @media (max-width: 960px) {
-    h1 {
-      left: 16px;
-      top: 18px;
-      font-size: 18px;
-    }
-    nav {
-      right: 12px;
-      top: 12px;
-    }
-    .status {
-      top: 52px;
-    }
-    .time {
-      font-size: 58px;
-    }
     form button {
       padding: 0 16px;
       font-size: 15px;
     }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 960px), (pointer: coarse) {
     h1 {
-      left: 12px;
-      top: 10px;
-      font-size: 17px;
+      display: none;
     }
     nav {
-      left: 12px;
-      right: 12px;
-      top: 38px;
-      justify-content: flex-end;
-      gap: 6px;
+      right: 8px;
+      top: 8px;
     }
-    nav button,
-    nav select {
-      height: 32px;
-      padding: 0 9px;
-      font-size: 13px;
+    nav .toggle {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
     }
-    nav select {
-      padding-right: 24px;
-      background-position-x: right 9px;
+    .actions {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      box-shadow: 0 4px 18px #0003;
+    }
+    .actions.open {
+      display: grid;
+    }
+    .actions button,
+    .actions select {
+      width: 100%;
+      min-width: 160px;
+      height: 44px;
+      text-align: left;
+      white-space: nowrap;
     }
     .status {
-      top: 78px;
+      top: 10px;
     }
     .time {
       font-size: 52px;
     }
     .score {
       font-size: 14px;
+    }
+    .compact .status {
+      top: 8px;
+      left: 12px;
+      right: 60px;
+      transform: none;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .compact .time {
+      font-size: 26px;
+    }
+    .compact .score {
+      white-space: normal;
+      margin: 0;
+      font-size: 13px;
+    }
+    .compact .dock {
+      bottom: 4px;
+      width: min(520px, calc(100% - 12px));
+    }
+    .compact .message {
+      min-height: 0;
+      margin-bottom: 2px;
+      padding: 3px 6px;
+      font-size: 13px;
+      line-height: 17px;
+    }
+    .compact form {
+      gap: 6px;
+      padding: 5px 5px 11px;
+    }
+    .compact input,
+    .compact form button {
+      height: 44px;
+      padding-inline: 10px;
     }
   }
 </style>

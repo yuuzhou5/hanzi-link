@@ -3,6 +3,7 @@ import type { Messages } from './types'
 const zhCN: Messages = {
   loading: '正在加载词典',
   loadError: '词典加载失败，请刷新页面。',
+  menu: '菜单',
   howToPlay: '玩法说明',
   restart: '重新开始',
   language: '语言',

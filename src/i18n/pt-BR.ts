@@ -3,6 +3,7 @@ import type { Messages } from './types'
 const ptBR: Messages = {
   loading: 'Carregando dicionário',
   loadError: 'Não foi possível carregar o dicionário. Recarregue a página.',
+  menu: 'Menu',
   howToPlay: 'Como jogar',
   restart: 'Reiniciar',
   language: 'Idioma',

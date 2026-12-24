@@ -171,9 +171,11 @@
     // o Svelte registraria a roda como passiva, sem preventDefault
     svg.addEventListener('wheel', onwheel, { passive: false })
     visualViewport?.addEventListener('resize', redraw)
+    visualViewport?.addEventListener('scroll', redraw)
     return () => {
       svg.removeEventListener('wheel', onwheel)
       visualViewport?.removeEventListener('resize', redraw)
+      visualViewport?.removeEventListener('scroll', redraw)
       cancelAnimationFrame(frame)
     }
   })

@@ -3,6 +3,7 @@ import type { Messages } from './types'
 const ko: Messages = {
   loading: '사전 불러오는 중',
   loadError: '사전을 불러오지 못했습니다. 페이지를 새로고침하세요.',
+  menu: '메뉴',
   howToPlay: '플레이 방법',
   restart: '다시 시작',
   language: '언어',

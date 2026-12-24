@@ -518,6 +518,29 @@
     .score {
       font-size: 14px;
     }
+    form {
+      gap: 8px;
+      padding: 8px 8px 12px;
+    }
+    input,
+    form button {
+      height: 42px;
+    }
+    input {
+      padding: 0 12px;
+      font-size: 17px; /* abaixo de 16px o iOS dá zoom ao focar */
+    }
+    input::placeholder {
+      font-size: 15px;
+    }
+    form button {
+      padding: 0 14px;
+      box-shadow: 0 4px 0 #ebebeb;
+      font-size: 14px;
+    }
+    form button:active {
+      transform: translateY(4px);
+    }
     .compact .status {
       top: 8px;
       left: 12px;
@@ -549,11 +572,11 @@
     }
     .compact form {
       gap: 6px;
-      padding: 5px 5px 11px;
+      padding: 4px 4px 8px;
     }
     .compact input,
     .compact form button {
-      height: 44px;
+      height: 38px;
       padding-inline: 10px;
     }
   }

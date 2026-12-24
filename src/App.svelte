@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { loadDictionary } from './game/dictionary'
   import GameScreen from './components/GameScreen.svelte'
   import LoadingScreen from './components/LoadingScreen.svelte'
@@ -6,7 +7,15 @@
   import { messages } from './i18n/messages'
 
   let progress = $state(0)
-  const dictionary = loadDictionary((value) => (progress = value))
+  let words = $state.raw<Set<string>>()
+  let failed = $state(false)
+
+  onMount(() => {
+    loadDictionary((value) => (progress = value)).then(
+      (result) => { words = result },
+      () => { failed = true },
+    )
+  })
   const t = $derived(messages[i18n.locale])
 
   $effect(() => {
@@ -14,13 +23,13 @@
   })
 </script>
 
-{#await dictionary}
-  <LoadingScreen {progress} />
-{:then words}
-  <GameScreen dictionary={words} />
-{:catch}
+{#if failed}
   <p role="alert">{t.loadError}</p>
-{/await}
+{:else if words}
+  <GameScreen dictionary={words} />
+{:else}
+  <LoadingScreen {progress} />
+{/if}
 
 <style>
   p {

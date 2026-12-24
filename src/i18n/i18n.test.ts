@@ -103,7 +103,9 @@ test('o idioma inicial vem do navegador e sobrevive a armazenamento que falha', 
   }
   vi.stubGlobal('navigator', { languages: ['fr-FR', 'ko-KR'] })
   vi.stubGlobal('localStorage', { getItem: broken, setItem: broken })
-  const { i18n, setLocale } = await import('./locale.svelte')
+  const { i18n, setLocale, initLocale } = await import('./locale.svelte')
+  expect(i18n.locale).toBe('pt-BR')
+  initLocale()
   expect(i18n.locale).toBe('ko')
   setLocale('zh-CN')
   expect(i18n.locale).toBe('zh-CN')
@@ -117,10 +119,12 @@ test('o idioma escolhido é salvo e lido de volta', async () => {
     setItem: (k: string, v: string) => store.set(k, v),
   })
   const first = await import('./locale.svelte')
+  first.initLocale()
   expect(first.i18n.locale).toBe('en')
   first.setLocale('pt-BR')
 
   vi.resetModules()
   const second = await import('./locale.svelte')
+  second.initLocale()
   expect(second.i18n.locale).toBe('pt-BR')
 })

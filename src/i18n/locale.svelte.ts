@@ -1,15 +1,6 @@
-import { detectLocale } from './detect'
+import { browserLocale, LOCALE_KEY } from './browser'
 import type { Locale } from './types'
 
-const LOCALE_KEY = 'hanziLocale'
-
-function readLocale(): string | null {
-  try {
-    return localStorage.getItem(LOCALE_KEY)
-  } catch {
-    return null
-  }
-}
 function saveLocale(value: Locale) {
   try {
     localStorage.setItem(LOCALE_KEY, value)
@@ -19,8 +10,12 @@ function saveLocale(value: Locale) {
 }
 
 export const i18n = $state({
-  locale: detectLocale(navigator.languages, readLocale()),
+  locale: 'pt-BR' as Locale,
 })
+
+export function initLocale() {
+  i18n.locale = browserLocale()
+}
 
 export function setLocale(value: Locale) {
   i18n.locale = value

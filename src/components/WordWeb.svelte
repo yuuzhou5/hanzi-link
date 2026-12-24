@@ -17,8 +17,14 @@
   let { graph, typed, overview, area }: Props = $props()
 
   const MIN_ZOOM = 0.2
-  const MIN_READABLE_ZOOM = 0.62
   const still = new MediaQuery('prefers-reduced-motion: reduce')
+  const phone = new MediaQuery('(max-width: 600px), (pointer: coarse) and (max-height: 500px)')
+  // zoom da palavra inicial sozinha, máximo da teia e mínimo com texto legível
+  const zooms = $derived(
+    phone.current
+      ? { alone: 1.2, max: 0.85, readable: 0.55 }
+      : { alone: 1.8, max: 1.25, readable: 0.62 },
+  )
 
   const nodes = $derived(graph.nodes)
   const links = $derived(graph.links)
@@ -67,12 +73,12 @@
     const halfW = Math.max(...graph.nodes.map((n) => Math.abs(n.x) + n.width / 2))
     const halfH = Math.max(...graph.nodes.map((n) => Math.abs(n.y) + BOX_HEIGHT / 2))
     const fit = Math.min(
-      graph.nodes.length === 1 ? 1.8 : 1.25,
+      graph.nodes.length === 1 ? zooms.alone : zooms.max,
       view.width / 2 / halfW,
       view.height / 2 / halfH,
     )
     // se a teia não couber com texto legível, segue a última palavra
-    const k = Math.max(overview ? MIN_ZOOM : MIN_READABLE_ZOOM, fit)
+    const k = Math.max(overview ? MIN_ZOOM : zooms.readable, fit)
     const last = graph.nodes.at(-1)!
     const x = halfW * k > view.width / 2 + 1 ? -last.x * k : 0
     const y = halfH * k > view.height / 2 + 1 ? -last.y * k : 0

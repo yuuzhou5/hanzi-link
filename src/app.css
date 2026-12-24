@@ -6,8 +6,8 @@ body {
   overflow: hidden;
   background: #ba4949;
   color: #fff;
-  font: 16px 'Arial Rounded MT Bold', ui-rounded, Nunito, 'PingFang SC', 'Microsoft YaHei',
-    'Noto Sans SC', system-ui, sans-serif;
+  font: 700 16px 'Nunito Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui,
+    sans-serif;
 }
 button,
 input {

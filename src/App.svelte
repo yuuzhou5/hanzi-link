@@ -1,10 +1,12 @@
 <script lang="ts">
   import { loadDictionary } from './game/dictionary'
   import GameScreen from './components/GameScreen.svelte'
+  import LoadingScreen from './components/LoadingScreen.svelte'
   import { i18n } from './i18n/locale.svelte'
   import { messages } from './i18n/messages'
 
-  const dictionary = loadDictionary()
+  let progress = $state(0)
+  const dictionary = loadDictionary((value) => (progress = value))
   const t = $derived(messages[i18n.locale])
 
   $effect(() => {
@@ -13,7 +15,7 @@
 </script>
 
 {#await dictionary}
-  <p>{t.loading}</p>
+  <LoadingScreen {progress} />
 {:then words}
   <GameScreen dictionary={words} />
 {:catch}

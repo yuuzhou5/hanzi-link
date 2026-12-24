@@ -3,6 +3,8 @@
   import { MediaQuery } from 'svelte/reactivity'
   import { BOX_HEIGHT, type Graph, type WordLink, type WordNode } from '../game/graph.svelte'
   import { shares } from '../game/rules'
+  import { i18n } from '../i18n/locale.svelte'
+  import { messages } from '../i18n/messages'
 
   interface Props {
     graph: Graph
@@ -20,6 +22,7 @@
 
   const nodes = $derived(graph.nodes)
   const links = $derived(graph.links)
+  const t = $derived(messages[i18n.locale])
 
   let svg: SVGSVGElement
   let cameraEl: SVGGElement
@@ -183,7 +186,7 @@
 <svg
   bind:this={svg}
   role="img"
-  aria-label="Teia de palavras: {nodes.map((n) => n.word).join(', ')}"
+  aria-label={t.webLabel(nodes.map((n) => n.word))}
   onmousedown={(e) => e.preventDefault()}
   {onpointerdown}
   {onpointermove}

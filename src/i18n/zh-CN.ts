@@ -1,0 +1,36 @@
+import type { Messages } from './types'
+
+const zhCN: Messages = {
+  loading: '正在加载词典',
+  loadError: '词典加载失败，请刷新页面。',
+  howToPlay: '玩法说明',
+  restart: '重新开始',
+  language: '语言',
+  score: (points, record) => `${points} 分 · 最高 ${record}`,
+  startHint: '开始输入即开始计时',
+  gameOver: '游戏结束',
+  rejectedTooShort: '请至少输入两个汉字',
+  rejectedUsed: (word) => `${word} 已在词网中`,
+  rejectedNoLink: '请使用词网中任意词语里的汉字',
+  rejectedUnknown: (word) => `${word} 不在词典中`,
+  accepted: (word, linked) =>
+    linked.length === 1
+      ? `${word} 已连接到 ${linked[0]!}`
+      : `${word} 已连接到 ${linked.length} 个词`,
+  inputLabel: '普通话词语',
+  inputPlaceholder: '输入普通话词语',
+  submit: '提交',
+  playAgain: '再玩一次',
+  webLabel: (words) => `词语网：${words.join('、')}`,
+  helpTitle: '玩法说明',
+  helpIntro:
+    '输入由两个或以上汉字组成的简体中文词语。它需要与词网中的任意一个词有相同的汉字，并会连接到所有匹配的词。',
+  helpExample: '例如：学生可连接生日和学校。',
+  helpRules: '每答对一个得 1 分，并重置 30 秒倒计时。拖动可移动词网，滚轮或双指可缩放。',
+  gotIt: '知道了',
+  overTitle: '时间到',
+  overBody: (words, seed, record) => `你从 ${seed} 出发连接了 ${words} 个词。最高纪录：${record}。`,
+  viewWeb: '查看词网',
+}
+
+export default zhCN

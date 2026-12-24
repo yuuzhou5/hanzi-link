@@ -1,6 +1,11 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
   import { Game, TURN_MS } from '../game/game.svelte'
+  import { LOCALES } from '../i18n/types'
+  import { isLocale } from '../i18n/detect'
+  import { i18n, setLocale } from '../i18n/locale.svelte'
+  import { LOCALE_NAMES, messages } from '../i18n/messages'
+  import { translate } from '../i18n/translate'
   import Modal from './Modal.svelte'
   import WordWeb from './WordWeb.svelte'
 
@@ -10,14 +15,18 @@
   let typed = $state('')
   let modal = $state<'help' | 'over' | null>(null)
   let height = $state(innerHeight)
+  let choosing = false
+  let stepped = -Infinity
 
   let field: HTMLInputElement
   let status: HTMLElement
   let dock: HTMLElement
 
+  const t = $derived(messages[i18n.locale])
   const over = $derived(game.phase === 'over')
   const seconds = $derived(Math.ceil(game.remaining / 1000))
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const seed = $derived(game.words[0] ?? '')
+  const message = $derived(translate(t, game.message))
 
   const area = () => ({
     top: status.getBoundingClientRect().bottom + 14,
@@ -31,10 +40,12 @@
   function restart() {
     modal = null
     typed = ''
+    choosing = false
     game.restart()
     focusField()
   }
   function help() {
+    choosing = false
     game.pause()
     if (!over) modal = 'help'
   }
@@ -52,6 +63,28 @@
   function onkeydown(e: KeyboardEvent) {
     // o Safari dispara Enter ao confirmar o ideograma no teclado pinyin
     if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault()
+  }
+
+  // A escolha de idioma pausa o jogo; qualquer saída retoma se não houver modal nem fim.
+  function beginChoice() {
+    choosing = true
+    game.pause()
+  }
+  function endChoice(refocus: boolean) {
+    if (!choosing) return
+    choosing = false
+    if (!modal && !over) game.resume()
+    if (refocus) focusField()
+  }
+  function choose(e: Event) {
+    const value = (e.currentTarget as HTMLSelectElement).value
+    if (isLocale(value)) setLocale(value)
+    // com a lista fechada, cada seta já troca o idioma: o foco fica no seletor até sair
+    if (e.timeStamp - stepped > 100) endChoice(true)
+  }
+  function pickKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && choosing) endChoice(true)
+    else if (e.key.startsWith('Arrow') && !e.altKey) stepped = e.timeStamp
   }
 
   $effect(() => {
@@ -81,23 +114,33 @@
     <div class="bar"><i style:transform="scaleX({game.remaining / TURN_MS})"></i></div>
     <h1>Hanzi Link</h1>
     <nav>
-      <button onclick={help}>Como jogar</button>
-      <button onclick={restart}>Reiniciar</button>
+      <button onclick={help}>{t.howToPlay}</button>
+      <button onclick={restart}>{t.restart}</button>
+      <select
+        value={i18n.locale}
+        aria-label={t.language}
+        onfocus={beginChoice}
+        onblur={() => endChoice(false)}
+        onchange={choose}
+        onkeydown={pickKey}
+      >
+        {#each LOCALES as code (code)}
+          <option value={code} onclick={() => endChoice(true)}>{LOCALE_NAMES[code]}</option>
+        {/each}
+      </select>
     </nav>
 
     <div class="status" bind:this={status}>
       <div class={['time', { low: game.phase === 'playing' && seconds <= 5 }]} role="timer">
         00:{String(seconds).padStart(2, '0')}
       </div>
-      <div class="score">
-        {plural(game.points, 'ponto', 'pontos')} · recorde {game.record}
-      </div>
+      <div class="score">{t.score(game.points, game.record)}</div>
     </div>
 
     <div class="dock" bind:this={dock}>
       <div role="status">
         {#key game.message}
-          <span class={['message', { bad: game.message.bad }]}>{game.message.text}</span>
+          <span class={['message', { bad: message.bad }]}>{message.text}</span>
         {/key}
       </div>
       <form onsubmit={submit}>
@@ -109,41 +152,32 @@
           {onkeydown}
           disabled={over}
           lang="zh-CN"
-          aria-label="Palavra em mandarim"
-          placeholder="Digite em mandarim"
+          aria-label={t.inputLabel}
+          placeholder={t.inputPlaceholder}
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
         />
-        <button>{over ? 'Jogar de novo' : 'Enviar'}</button>
+        <button>{over ? t.playAgain : t.submit}</button>
       </form>
     </div>
   </div>
 
   {#if modal === 'help'}
-    <Modal title="Como jogar" onclose={closeModal}>
-      <p>
-        Digite uma palavra em chinês simplificado com dois ou mais hanzi. Ela precisa ter um hanzi em
-        comum com qualquer palavra da teia e se liga a todas que combinam.
-      </p>
-      <p>Exemplo: de 学生 saem 生日 e 学校.</p>
-      <p>
-        Cada acerto vale 1 ponto e renova os 30 segundos. Arraste para mover a teia e use a roda do
-        mouse ou dois dedos para dar zoom.
-      </p>
+    <Modal title={t.helpTitle} onclose={closeModal}>
+      <p>{t.helpIntro}</p>
+      <p>{t.helpExample}</p>
+      <p>{t.helpRules}</p>
       {#snippet actions()}
-        <button onclick={closeModal}>Entendi</button>
+        <button onclick={closeModal}>{t.gotIt}</button>
       {/snippet}
     </Modal>
   {:else if modal === 'over'}
-    <Modal title="Tempo esgotado" onclose={() => (modal = null)}>
-      <p>
-        Você ligou {plural(game.points, 'palavra', 'palavras')} a {game.words[0]}. Seu recorde é
-        {game.record}.
-      </p>
+    <Modal title={t.overTitle} onclose={() => (modal = null)}>
+      <p>{t.overBody(game.points, seed, game.record)}</p>
       {#snippet actions()}
-        <button onclick={() => (modal = null)}>Ver a teia</button>
-        <button onclick={restart}>Jogar de novo</button>
+        <button onclick={() => (modal = null)}>{t.viewWeb}</button>
+        <button onclick={restart}>{t.playAgain}</button>
       {/snippet}
     </Modal>
   {/if}
@@ -197,17 +231,34 @@
     right: 24px;
     top: 20px;
     display: flex;
+    align-items: center;
     gap: 8px;
   }
-  nav button {
+  nav button,
+  nav select {
     height: 36px;
     padding: 0 12px;
     border-radius: 4px;
     background: var(--node);
+    font: inherit;
     font-size: 14px;
+    color: #fff;
   }
-  nav button:hover {
+  nav button {
+    cursor: pointer;
+  }
+  nav select {
+    padding: 0 8px;
+    border: 0;
+    cursor: pointer;
+  }
+  nav button:hover,
+  nav select:hover {
     background: color-mix(in srgb, var(--bg), #fff 26%);
+  }
+  nav select option {
+    background: #fff;
+    color: #333;
   }
 
   .status {
@@ -304,7 +355,7 @@
       transform: translateX(6px);
     }
   }
-  @media (max-width: 700px) {
+  @media (max-width: 960px) {
     h1 {
       left: 16px;
       top: 18px;
@@ -323,6 +374,35 @@
     form button {
       padding: 0 16px;
       font-size: 15px;
+    }
+  }
+  @media (max-width: 480px) {
+    h1 {
+      left: 12px;
+      top: 10px;
+      font-size: 17px;
+    }
+    nav {
+      left: 12px;
+      right: 12px;
+      top: 38px;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    nav button,
+    nav select {
+      height: 32px;
+      padding: 0 9px;
+      font-size: 13px;
+    }
+    .status {
+      top: 78px;
+    }
+    .time {
+      font-size: 52px;
+    }
+    .score {
+      font-size: 14px;
     }
   }
 </style>

@@ -60,6 +60,34 @@ test('a pausa congela o tempo', () => {
   expect(game.remaining).toBe(25_000)
 })
 
+test('a mensagem guarda dados neutros de idioma', () => {
+  const game = new Game(dictionary, 0)
+  expect(game.message).toEqual({ kind: 'start' })
+
+  game.submit('生')
+  expect(game.message).toEqual({ kind: 'rejected', reason: 'too-short', word: '生' })
+  game.submit('学生')
+  expect(game.message).toEqual({ kind: 'rejected', reason: 'used', word: '学生' })
+  game.submit('中国')
+  expect(game.message).toEqual({ kind: 'rejected', reason: 'no-link', word: '中国' })
+  game.submit('生校')
+  expect(game.message).toEqual({ kind: 'rejected', reason: 'unknown', word: '生校' })
+
+  game.submit('生日')
+  expect(game.message).toEqual({ kind: 'accepted', word: '生日', linked: ['学生'] })
+  game.submit('学校')
+  expect(game.message).toEqual({ kind: 'accepted', word: '学校', linked: ['学生'] })
+  game.submit('大学')
+  expect(game.message).toEqual({ kind: 'accepted', word: '大学', linked: ['学生', '学校'] })
+
+  vi.advanceTimersByTime(TURN_MS)
+  game.tick()
+  expect(game.message).toEqual({ kind: 'over' })
+
+  game.restart()
+  expect(game.message).toEqual({ kind: 'start' })
+})
+
 test('a simulação assenta com a palavra inicial no centro e sem sobreposição', () => {
   const graph = new Graph()
   for (const w of ['学生', '生日', '学校', '日记', '大学', '学习', '生活']) graph.add(w)

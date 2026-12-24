@@ -7,12 +7,11 @@ const RECORD_KEY = 'hanziBest'
 
 type Phase = 'ready' | 'playing' | 'paused' | 'over'
 
-const REASONS: Record<Rejection, (word: string) => string> = {
-  'too-short': () => 'Digite pelo menos dois hanzi',
-  used: (word) => `${word} já está na teia`,
-  'no-link': () => 'Use um hanzi de qualquer palavra da teia',
-  unknown: (word) => `${word} não está no dicionário`,
-}
+export type GameMessage =
+  | { kind: 'start' }
+  | { kind: 'over' }
+  | { kind: 'rejected'; reason: Rejection; word: string }
+  | { kind: 'accepted'; word: string; linked: string[] }
 
 function readRecord(): number {
   try {
@@ -35,7 +34,7 @@ export class Game {
   phase = $state<Phase>('ready')
   remaining = $state(TURN_MS)
   record = $state(readRecord())
-  message = $state.raw({ text: '', bad: false })
+  message = $state.raw<GameMessage>({ kind: 'start' })
   points = $derived(this.words.length - 1)
 
   private deadline = 0
@@ -55,7 +54,7 @@ export class Game {
     this.graph.add(first)
     this.phase = 'ready'
     this.remaining = TURN_MS
-    this.message = { text: 'O tempo começa quando você digitar', bad: false }
+    this.message = { kind: 'start' }
   }
 
   /** Começa ou retoma a contagem. */
@@ -79,7 +78,7 @@ export class Game {
     this.remaining = Math.max(0, this.deadline - performance.now())
     if (this.remaining) return
     this.phase = 'over'
-    this.message = { text: 'Fim de jogo', bad: false }
+    this.message = { kind: 'over' }
   }
 
   /** Devolve true se a palavra entrou na teia. */
@@ -90,7 +89,7 @@ export class Game {
     const word = input.trim()
     const reason = reject(word, this.words, this.dictionary)
     if (reason) {
-      this.message = { text: REASONS[reason](word), bad: true }
+      this.message = { kind: 'rejected', reason, word }
       return false
     }
     const near = this.graph.add(word)
@@ -100,8 +99,7 @@ export class Game {
     }
     this.deadline = performance.now() + TURN_MS
     this.remaining = TURN_MS
-    const target = near.length === 1 ? near[0]!.word : `${near.length} palavras`
-    this.message = { text: `${word} ligada a ${target}`, bad: false }
+    this.message = { kind: 'accepted', word, linked: near.map((n) => n.word) }
     return true
   }
 }

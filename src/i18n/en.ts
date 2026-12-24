@@ -1,0 +1,39 @@
+import type { Messages } from './types'
+
+const en: Messages = {
+  loading: 'Loading dictionary',
+  loadError: 'Could not load the dictionary. Reload the page.',
+  howToPlay: 'How to play',
+  restart: 'Restart',
+  language: 'Language',
+  score: (points, record) =>
+    `${points} ${points === 1 ? 'point' : 'points'} · best ${record}`,
+  startHint: 'The timer starts when you type',
+  gameOver: 'Game over',
+  rejectedTooShort: 'Type at least two hanzi',
+  rejectedUsed: (word) => `${word} is already in the web`,
+  rejectedNoLink: 'Use a hanzi from any word in the web',
+  rejectedUnknown: (word) => `${word} is not in the dictionary`,
+  accepted: (word, linked) =>
+    linked.length === 1
+      ? `${word} linked to ${linked[0]!}`
+      : `${word} linked to ${linked.length} words`,
+  inputLabel: 'Mandarin word',
+  inputPlaceholder: 'Type in Mandarin',
+  submit: 'Submit',
+  playAgain: 'Play again',
+  webLabel: (words) => `Word web: ${words.join(', ')}`,
+  helpTitle: 'How to play',
+  helpIntro:
+    'Type a simplified Chinese word with two or more hanzi. It must share a hanzi with any word in the web and links to every word it matches.',
+  helpExample: 'Example: 学生 connects to 生日 and 学校.',
+  helpRules:
+    'Each match is worth 1 point and resets the 30-second timer. Drag to move the web and use the mouse wheel or two fingers to zoom.',
+  gotIt: 'Got it',
+  overTitle: 'Time is up',
+  overBody: (words, seed, record) =>
+    `You linked ${words} ${words === 1 ? 'word' : 'words'} to ${seed}. Your best is ${record}.`,
+  viewWeb: 'View web',
+}
+
+export default en

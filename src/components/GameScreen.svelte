@@ -248,13 +248,19 @@
     cursor: pointer;
   }
   nav select {
-    padding: 0 8px;
+    /* seta própria: a nativa fica colada na borda */
+    appearance: none;
+    field-sizing: content;
+    padding-right: 28px;
     border: 0;
+    background: var(--node)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E")
+      right 12px center / 10px 6px no-repeat;
     cursor: pointer;
   }
   nav button:hover,
   nav select:hover {
-    background: color-mix(in srgb, var(--bg), #fff 26%);
+    background-color: color-mix(in srgb, var(--bg), #fff 26%);
   }
   nav select option {
     background: #fff;
@@ -394,6 +400,10 @@
       height: 32px;
       padding: 0 9px;
       font-size: 13px;
+    }
+    nav select {
+      padding-right: 24px;
+      background-position-x: right 9px;
     }
     .status {
       top: 78px;

@@ -30,7 +30,9 @@
   function toggleMenu() {
     if (menuOpen) return closeMenu()
     game.pause()
-    if (!over) menuOpen = true
+    if (over) return
+    menuOpen = true
+    field.blur()
   }
 
   function dismissMenu(event: Event) {

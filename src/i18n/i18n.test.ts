@@ -77,6 +77,7 @@ test('a mesma mensagem do jogo muda de texto com o idioma', () => {
   const cases: [GameMessage, string, boolean][] = [
     [{ kind: 'start' }, 'The timer starts when you type', false],
     [{ kind: 'over' }, 'Game over', false],
+    [{ kind: 'checking', word: '生日' }, 'Checking 生日… timer paused', false],
     [{ kind: 'rejected', reason: 'too-short', word: '生' }, 'Type at least two hanzi', true],
     [{ kind: 'rejected', reason: 'used', word: '学生' }, '学生 is already in the web', true],
     [{ kind: 'rejected', reason: 'no-link', word: '中国' }, 'Use a hanzi from any word in the web', true],

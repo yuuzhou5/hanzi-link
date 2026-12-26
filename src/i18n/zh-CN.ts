@@ -10,6 +10,7 @@ const zhCN: Messages = {
   score: (points, record) => `${points} 分 · 最高 ${record}`,
   startHint: '开始输入即开始计时',
   gameOver: '游戏结束',
+  checking: (word) => `正在查找 ${word}…计时已暂停`,
   rejectedTooShort: '请至少输入两个汉字',
   rejectedUsed: (word) => `${word} 已在词网中`,
   rejectedNoLink: '请使用词网中任意词语里的汉字',

@@ -11,6 +11,7 @@ const en: Messages = {
     `${points} ${points === 1 ? 'point' : 'points'} · best ${record}`,
   startHint: 'The timer starts when you type',
   gameOver: 'Game over',
+  checking: (word) => `Checking ${word}… timer paused`,
   rejectedTooShort: 'Type at least two hanzi',
   rejectedUsed: (word) => `${word} is already in the web`,
   rejectedNoLink: 'Use a hanzi from any word in the web',

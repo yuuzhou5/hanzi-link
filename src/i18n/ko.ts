@@ -10,6 +10,7 @@ const ko: Messages = {
   score: (points, record) => `${points}점 · 최고 ${record}`,
   startHint: '입력하면 시간이 시작됩니다',
   gameOver: '게임 오버',
+  checking: (word) => `${word} 확인 중… 시간이 멈췄습니다`,
   rejectedTooShort: '한자를 두 개 이상 입력하세요',
   rejectedUsed: (word) => `${word}: 이미 단어 웹에 있는 단어입니다`,
   rejectedNoLink: '단어 웹에 있는 단어의 한자를 사용하세요',

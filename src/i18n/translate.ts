@@ -8,6 +8,8 @@ export function translate(t: Messages, message: GameMessage): { text: string; ba
       return { text: t.startHint, bad: false }
     case 'over':
       return { text: t.gameOver, bad: false }
+    case 'checking':
+      return { text: t.checking(message.word), bad: false }
     case 'accepted':
       return { text: t.accepted(message.word, message.linked), bad: false }
     case 'rejected': {

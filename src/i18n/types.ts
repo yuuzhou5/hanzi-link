@@ -11,6 +11,7 @@ export interface Messages {
   score: (points: number, record: number) => string
   startHint: string
   gameOver: string
+  checking: (word: string) => string
   rejectedTooShort: string
   rejectedUsed: (word: string) => string
   rejectedNoLink: string

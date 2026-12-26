@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
-  import { Game, TURN_MS } from '../game/game.svelte'
+  import { Game, TURN_MS, type WordSource } from '../game/game.svelte'
   import { LOCALES } from '../i18n/types'
   import { isLocale } from '../i18n/detect'
   import { i18n, setLocale } from '../i18n/locale.svelte'
@@ -9,9 +9,9 @@
   import Modal from './Modal.svelte'
   import WordWeb from './WordWeb.svelte'
 
-  let { dictionary }: { dictionary: ReadonlySet<string> } = $props()
+  let { dictionary, seed: firstSeed }: { dictionary: WordSource; seed: number } = $props()
 
-  const game = untrack(() => new Game(dictionary))
+  const game = untrack(() => new Game(dictionary, firstSeed))
   let typed = $state('')
   let modal = $state<'help' | 'over' | 'pause' | null>(null)
   let height = $state(innerHeight)
@@ -81,12 +81,15 @@
     game.resume()
     focusField()
   }
-  function submit(e: SubmitEvent) {
+  async function submit(e: SubmitEvent) {
     e.preventDefault()
     if (menuOpen) return
     if (over) return restart()
-    if (game.submit(typed)) typed = ''
+    const sent = typed
+    const result = game.submit(sent)
     field.focus()
+    // enquanto o dicionário não responde, dá para ir digitando a próxima palavra
+    if ((typeof result === 'boolean' ? result : await result) && typed === sent) typed = ''
   }
   function onkeydown(e: KeyboardEvent) {
     // o Safari dispara Enter ao confirmar o ideograma no teclado pinyin

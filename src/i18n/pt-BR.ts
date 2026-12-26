@@ -11,6 +11,7 @@ const ptBR: Messages = {
     `${points} ${points === 1 ? 'ponto' : 'pontos'} · recorde ${record}`,
   startHint: 'O tempo começa quando você digitar',
   gameOver: 'Fim de jogo',
+  checking: (word) => `Verificando ${word}… tempo parado`,
   rejectedTooShort: 'Digite pelo menos dois hanzi',
   rejectedUsed: (word) => `${word} já está na teia`,
   rejectedNoLink: 'Use um hanzi de qualquer palavra da teia',

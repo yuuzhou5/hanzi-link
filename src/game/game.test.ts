@@ -1,9 +1,25 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Game, TURN_MS } from './game.svelte'
+import { Game, TURN_MS, type WordSource } from './game.svelte'
 import { Graph } from './graph.svelte'
 import { reject } from './rules'
 
-const dictionary = new Set(['学生', '生日', '学校', '日记', '大学'])
+const words = new Set(['学生', '生日', '学校', '日记', '大学'])
+const dictionary: WordSource = {
+  has: (word) => words.has(word),
+  check: async (word) => words.has(word),
+  loadSeed: async () => {},
+}
+
+/** Dicionário que só responde quando o teste manda. */
+function slow() {
+  let answer!: (known: boolean) => void
+  const source: WordSource = {
+    has: () => undefined,
+    check: () => new Promise((resolve) => (answer = resolve)),
+    loadSeed: async () => {},
+  }
+  return { source, answer: (known: boolean) => answer(known) }
+}
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -97,6 +113,54 @@ test('a mensagem guarda dados neutros de idioma', () => {
   expect(game.message).toEqual({ kind: 'over' })
 
   game.restart()
+  expect(game.message).toEqual({ kind: 'start' })
+})
+
+test('o relógio para enquanto o dicionário não responde', async () => {
+  const { source, answer } = slow()
+  const game = new Game(source, 0)
+  game.start()
+  vi.advanceTimersByTime(10_000)
+  const result = game.submit('生日')
+  expect(game.message).toEqual({ kind: 'checking', word: '生日' })
+  vi.advanceTimersByTime(60_000)
+  game.tick()
+  expect(game.phase).toBe('playing')
+  expect(game.remaining).toBe(20_000)
+  expect(game.submit('学校')).toBe(false)
+
+  answer(false)
+  expect(await result).toBe(false)
+  expect(game.message).toEqual({ kind: 'rejected', reason: 'unknown', word: '生日' })
+  vi.advanceTimersByTime(5_000)
+  game.tick()
+  expect(game.remaining).toBe(15_000)
+})
+
+test('a resposta que chega durante a pausa não solta o relógio', async () => {
+  const { source, answer } = slow()
+  const game = new Game(source, 0)
+  const result = game.submit('生日')
+  game.pause()
+  answer(true)
+  expect(await result).toBe(true)
+  expect(game.phase).toBe('paused')
+  vi.advanceTimersByTime(60_000)
+  game.resume()
+  game.tick()
+  expect(game.remaining).toBe(TURN_MS)
+  expect(game.words).toEqual(['学生', '生日'])
+})
+
+test('reiniciar descarta a palavra em verificação', async () => {
+  const { source, answer } = slow()
+  const game = new Game(source, 0)
+  const result = game.submit('生日')
+  game.restart()
+  answer(true)
+  expect(await result).toBe(false)
+  expect(game.checking).toBe(false)
+  expect(game.words).toHaveLength(1)
   expect(game.message).toEqual({ kind: 'start' })
 })
 

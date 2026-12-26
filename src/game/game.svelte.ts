@@ -1,19 +1,23 @@
 import { Graph } from './graph.svelte'
 import { reject, type Rejection } from './rules'
+import { SEEDS } from './seeds'
 
 export const TURN_MS = 30_000
-const SEEDS = [
-  '学生', '天气', '朋友', '中国', '音乐', '时间', '水果', '电脑', '老师',
-  '手机', '火车', '开心', '新年', '旅行', '家人', '城市', '花园', '大海',
-  '牛奶', '书店', '动物', '语言', '医院', '世界', '红色',
-]
 const RECORD_KEY = 'hanziBest'
 
 type Phase = 'ready' | 'playing' | 'paused' | 'over'
 
+/** `has` devolve undefined quando a resposta ainda não chegou; `check` espera por ela. */
+export interface WordSource {
+  has(word: string): boolean | undefined
+  check(word: string): Promise<boolean>
+  loadSeed(seed: string): Promise<void>
+}
+
 export type GameMessage =
   | { kind: 'start' }
   | { kind: 'over' }
+  | { kind: 'checking'; word: string }
   | { kind: 'rejected'; reason: Rejection; word: string }
   | { kind: 'accepted'; word: string; linked: string[] }
 
@@ -41,11 +45,15 @@ export class Game {
   message = $state.raw<GameMessage>({ kind: 'start' })
   points = $derived(this.words.length - 1)
 
+  /** Há uma palavra esperando o dicionário; o relógio fica parado. */
+  checking = $state(false)
+
+  private round = 0
   private deadline = 0
   private seed: number
 
   constructor(
-    private dictionary: ReadonlySet<string>,
+    private dictionary: WordSource,
     seed = Math.floor(Math.random() * SEEDS.length),
   ) {
     this.seed = seed
@@ -56,6 +64,10 @@ export class Game {
     const first = SEEDS[this.seed++ % SEEDS.length]!
     this.graph = new Graph()
     this.graph.add(first)
+    this.round++
+    this.checking = false
+    // se falhar, o dicionário completo responde quando chegar
+    this.dictionary.loadSeed(first).catch(() => {})
     this.phase = 'ready'
     this.remaining = TURN_MS
     this.message = { kind: 'start' }
@@ -78,20 +90,39 @@ export class Game {
   }
 
   tick() {
-    if (this.phase !== 'playing') return
+    if (this.phase !== 'playing' || this.checking) return
     this.remaining = Math.max(0, this.deadline - performance.now())
     if (this.remaining) return
     this.phase = 'over'
     this.message = { kind: 'over' }
   }
 
-  /** Devolve true se a palavra entrou na teia. */
-  submit(input: string): boolean {
+  /**
+   * Devolve true se a palavra entrou na teia, ou uma promessa disso quando
+   * ainda falta baixar a parte do dicionário que decide.
+   */
+  submit(input: string): boolean | Promise<boolean> {
+    if (this.checking) return false
     this.start()
     this.tick()
     if (this.phase !== 'playing') return false
     const word = input.trim()
     const reason = reject(word, this.words, this.dictionary)
+    return reason === 'pending' ? this.wait(word) : this.settle(word, reason)
+  }
+
+  private async wait(word: string): Promise<boolean> {
+    const round = this.round
+    this.checking = true
+    this.message = { kind: 'checking', word }
+    const known = await this.dictionary.check(word)
+    if (round !== this.round) return false // a partida recomeçou enquanto isso
+    this.checking = false
+    this.deadline = performance.now() + this.remaining
+    return this.settle(word, known ? null : 'unknown')
+  }
+
+  private settle(word: string, reason: Rejection | null): boolean {
     if (reason) {
       this.message = { kind: 'rejected', reason, word }
       return false

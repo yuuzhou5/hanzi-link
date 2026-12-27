@@ -26,6 +26,7 @@ export interface Messages {
   helpIntro: string
   helpExample: string
   helpRules: string
+  startPlaying: string
   gotIt: string
   overTitle: string
   pauseTitle: string

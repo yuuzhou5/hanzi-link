@@ -27,9 +27,10 @@ const ko: Messages = {
   helpTitle: '플레이 방법',
   helpIntro:
     '한자가 두 개 이상인 중국어 간체 단어를 입력하세요. 단어 웹에 있는 단어와 한자를 하나 이상 공유해야 하며, 일치하는 모든 단어와 연결됩니다.',
-  helpExample: '예: 学生 → 生日, 学校',
+  helpExample: '예: 学生 → 生日, 学习',
   helpRules:
     '정답마다 1점을 얻고 30초가 다시 시작됩니다. 드래그해서 단어 웹을 옮기고, 마우스 휠이나 두 손가락으로 확대·축소하세요. Esc를 누르면 일시정지됩니다.',
+  startPlaying: '알겠어요, 시작할게요!',
   gotIt: '확인',
   pauseTitle: '게임 일시정지',
   pauseBody: '타이머가 멈췄습니다.',

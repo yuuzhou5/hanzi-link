@@ -28,9 +28,10 @@ const en: Messages = {
   helpTitle: 'How to play',
   helpIntro:
     'Type a simplified Chinese word with two or more hanzi. It must share a hanzi with any word in the web and links to every word it matches.',
-  helpExample: 'Example: 学生 connects to 生日 and 学校.',
+  helpExample: 'Example: 学生 connects to 生日 and 学习.',
   helpRules:
     'Each match is worth 1 point and resets the 30-second timer. Drag to move the web and use the mouse wheel or two fingers to zoom. Press Esc to pause.',
+  startPlaying: 'Got it, let’s play!',
   gotIt: 'Got it',
   pauseTitle: 'Game paused',
   pauseBody: 'Your timer is frozen.',

@@ -6,14 +6,23 @@
   import { i18n, setLocale } from '../i18n/locale.svelte'
   import { LOCALE_NAMES, messages } from '../i18n/messages'
   import { translate } from '../i18n/translate'
+  import enVideo from '../tutorial/en.mp4'
+  import koVideo from '../tutorial/ko.mp4'
+  import ptVideo from '../tutorial/pt-BR.mp4'
+  import zhVideo from '../tutorial/zh-CN.mp4'
   import Modal from './Modal.svelte'
   import WordWeb from './WordWeb.svelte'
+
+  const tutorials = { en: enVideo, ko: koVideo, 'pt-BR': ptVideo, 'zh-CN': zhVideo }
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let { dictionary, seed: firstSeed }: { dictionary: WordSource; seed: number } = $props()
 
   const game = untrack(() => new Game(dictionary, firstSeed))
   let typed = $state('')
-  let modal = $state<'help' | 'over' | 'pause' | null>(null)
+  const tutorialKey = 'hanzi-link:tutorial-seen'
+  let modal = $state<'intro' | 'help' | 'over' | 'pause' | null>(null)
+  const intro = $derived(modal === 'intro')
   let height = $state(innerHeight)
   let offset = $state(0)
   let menuOpen = $state(false)
@@ -77,6 +86,13 @@
     if (!over) modal = 'help'
   }
   function closeModal() {
+    if (modal === 'intro') {
+      try {
+        localStorage.setItem(tutorialKey, '1')
+      } catch {
+        // Sem armazenamento, o tutorial pode reaparecer na próxima visita.
+      }
+    }
     modal = null
     game.resume()
     focusField()
@@ -160,7 +176,12 @@
   })
 
   onMount(() => {
-    field.focus()
+    try {
+      if (!localStorage.getItem(tutorialKey)) modal = 'intro'
+    } catch {
+      modal = 'intro'
+    }
+    if (!modal) field.focus()
     // Ao passar para o layout desktop, o botão desaparece e a pausa termina.
     const observer = new ResizeObserver(() => {
       if (!menuButton.offsetWidth) closeMenu()
@@ -258,13 +279,25 @@
     </div>
   </div>
 
-  {#if modal === 'help'}
-    <Modal title={t.helpTitle} onclose={closeModal}>
+  {#if modal === 'intro' || modal === 'help'}
+    <Modal title={intro ? t.howToPlay : t.helpTitle} onclose={closeModal} focusLast>
       <p>{t.helpIntro}</p>
-      <p>{t.helpExample}</p>
-      <p>{t.helpRules}</p>
+      <video
+        src={tutorials[i18n.locale]}
+        preload={reducedMotion ? 'none' : 'auto'}
+        aria-label={t.helpExample}
+        autoplay={!reducedMotion}
+        muted
+        loop
+        playsinline
+        controls
+      >{t.helpExample}</video>
+      {#if !intro}
+        <p>{t.helpExample}</p>
+        <p>{t.helpRules}</p>
+      {/if}
       {#snippet actions()}
-        <button onclick={closeModal}>{t.gotIt}</button>
+        <button onclick={closeModal}>{intro ? t.startPlaying : t.gotIt}</button>
       {/snippet}
     </Modal>
   {:else if modal === 'over'}
@@ -287,6 +320,16 @@
 </main>
 
 <style>
+  video + p {
+    padding-top: 16px;
+  }
+  video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: 8px;
+    background: #ba4949;
+  }
   main {
     --bg: #ba4949;
     --node: color-mix(in srgb, var(--bg), #fff 16%);

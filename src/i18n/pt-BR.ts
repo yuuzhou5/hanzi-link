@@ -28,9 +28,10 @@ const ptBR: Messages = {
   helpTitle: 'Como jogar',
   helpIntro:
     'Digite uma palavra em chinês simplificado com dois ou mais hanzi. Ela precisa ter um hanzi em comum com qualquer palavra da teia e se liga a todas que combinam.',
-  helpExample: 'Exemplo: de 学生 saem 生日 e 学校.',
+  helpExample: 'Exemplo: de 学生 saem 生日 e 学习.',
   helpRules:
     'Cada acerto vale 1 ponto e renova os 30 segundos. Arraste para mover a teia e use a roda do mouse ou dois dedos para dar zoom. Pressione Esc para pausar.',
+  startPlaying: 'Entendi, vamos jogar!',
   gotIt: 'Entendi',
   pauseTitle: 'Jogo pausado',
   pauseBody: 'O tempo está parado.',

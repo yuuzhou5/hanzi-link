@@ -539,7 +539,7 @@
     border-bottom: 1px solid #eee;
   }
   .ranking.scrollable li {
-    padding-right: 24px;
+    padding-right: 12px;
   }
   .ranking .empty {
     list-style: none;

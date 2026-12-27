@@ -38,6 +38,13 @@ function saveRecord(value: number) {
   }
 }
 
+const USE_PREFIX = 'hanziWordUses:'
+
+function readUses(word: string) {
+  const count = Number(localStorage.getItem(USE_PREFIX + word))
+  return Number.isSafeInteger(count) && count > 0 ? count : 0
+}
+
 export class Game {
   graph = $state.raw(new Graph())
   words = $derived(this.graph.nodes.map((n) => n.word))
@@ -55,6 +62,37 @@ export class Game {
 
   /** Há uma palavra esperando o dicionário; o relógio fica parado. */
   checking = $state(false)
+
+  lastUses = $state(0)
+  private sessionUses = new Map<string, number>()
+
+  private countWordUse(word: string) {
+    let count = this.sessionUses.get(word) ?? 0
+    try {
+      count = Math.max(count, readUses(word))
+      localStorage.setItem(USE_PREFIX + word, String(count + 1))
+    } catch {
+      // Mantém os acertos desta sessão mesmo sem armazenamento.
+    }
+    this.sessionUses.set(word, count + 1)
+    this.lastUses = count + 1
+  }
+
+  wordRanking() {
+    const counts = new Map(this.sessionUses)
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (!key?.startsWith(USE_PREFIX)) continue
+        const word = key.slice(USE_PREFIX.length)
+        const count = readUses(word)
+        if (word && count > (counts.get(word) ?? 0)) counts.set(word, count)
+      }
+    } catch {
+      // O histórico local pode estar bloqueado.
+    }
+    return [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b, 'zh-CN'))
+  }
 
   private round = 0
   private deadline = 0
@@ -140,6 +178,7 @@ export class Game {
     this.combo = this.comboLeft > 0 ? this.combo + 1 : 1
     this.bestCombo = Math.max(this.bestCombo, this.combo)
     const near = this.graph.add(word)
+    this.countWordUse(word)
     if (this.points > this.record) {
       this.record = this.points
       saveRecord(this.record)

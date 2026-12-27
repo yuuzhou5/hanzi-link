@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import files from 'virtual:dictionary-files'
 import { encodeWords, WordDecoder } from './codec'
 import { Dictionary, fetchWords, type DictionaryFiles, type WordFile } from './dictionary'
@@ -30,7 +30,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('o formato compacto não perde nem inventa palavras', () => {
+it("should not lose or invent words in the compact format", () => {
   const words = readFileSync('data/words.txt', 'utf8').split('\n').filter(Boolean)
   const decoder = new WordDecoder()
   decoder.push(new TextDecoder().decode(bytes(encodeWords(words))))
@@ -42,7 +42,7 @@ test('o formato compacto não perde nem inventa palavras', () => {
   for (const seed of SEEDS) expect(decoded.has(seed)).toBe(true)
 })
 
-test('hanzi fora do plano básico e prefixos longos sobrevivem', () => {
+it("should preserve hanzi outside the basic plane and long prefixes", () => {
   const words = ['𠀀𠀁', '𠀀𠀂', '中国中国中国中国中国人', '中国中国中国中国中国话']
   const decoder = new WordDecoder()
   decoder.push(new TextDecoder().decode(bytes(encodeWords(words))))
@@ -50,7 +50,7 @@ test('hanzi fora do plano básico e prefixos longos sobrevivem', () => {
   expect(() => encodeWords(['A股'])).toThrow('inválida')
 })
 
-test('aceita blocos cortados em qualquer byte, com progresso até 1', async () => {
+it("should accept chunks split at any byte with progress up to 1", async () => {
   const words = ['学校', '学校里', '学生', '生日']
   const data = bytes(encodeWords(words))
   stubFetch(() => new Response(streamOf([...data].map((b) => Uint8Array.of(b)))))
@@ -61,13 +61,13 @@ test('aceita blocos cortados em qualquer byte, com progresso até 1', async () =
   expect(progress.at(-1)).toBe(1)
 })
 
-test('sem body ainda carrega', async () => {
+it("should still load without a body", async () => {
   const words = ['学生', '生日']
   stubFetch(() => ({ ok: true, body: null, text: async () => encodeWords(words) }) as Response)
   expect((await fetchWords(fileOf('x', words))).size).toBe(2)
 })
 
-test('erro HTTP, arquivo incompleto e conexão parada rejeitam', async () => {
+it("should reject on HTTP errors, incomplete files, and stalled connections", async () => {
   const file = fileOf('x', ['学生', '生日'])
   stubFetch(() => new Response('', { status: 500 }))
   await expect(fetchWords(file)).rejects.toThrow('HTTP 500')
@@ -89,7 +89,7 @@ const manifest: DictionaryFiles = {
   seeds: { 学生: fileOf('seed', seedWords) },
 }
 
-test('responde com a parte inicial e espera o completo só quando precisa', async () => {
+it("should answer from the seed and wait for the full dictionary only when needed", async () => {
   let fails = 2
   stubFetch((url) => {
     if (url === 'seed') return new Response(encodeWords(seedWords))
@@ -109,7 +109,7 @@ test('responde com a parte inicial e espera o completo só quando precisa', asyn
   expect(dictionary.has('中国')).toBe(true)
 })
 
-test('a parte inicial desiste depois de três tentativas', async () => {
+it("should give up on the seed after three attempts", async () => {
   const mock = stubFetch(() => new Response('', { status: 500 }))
   const failed = expect(new Dictionary(manifest).loadSeed('学生')).rejects.toThrow('HTTP 500')
   await vi.advanceTimersByTimeAsync(3_000)

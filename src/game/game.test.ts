@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { COMBO_MS, Game, TURN_MS, type WordSource } from './game.svelte'
 import { Graph } from './graph.svelte'
 import { reject } from './rules'
@@ -22,9 +22,36 @@ function slow() {
 }
 
 beforeEach(() => void vi.useFakeTimers())
-afterEach(() => void vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
-test('recusa palavras inválidas pelo motivo certo', () => {
+it("should accumulate only the hits for each word across games", () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    get length() { return data.size },
+    key: (index: number) => [...data.keys()][index] ?? null,
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  })
+  const game = new Game(dictionary, 0)
+  game.submit(' 生日 ')
+  game.submit('生日')
+  game.submit('中国')
+  game.submit('学校')
+  const next = new Game(dictionary, 0)
+  next.submit('生日')
+  expect(next.lastUses).toBe(2)
+  expect(next.wordRanking()).toEqual([['生日', 2], ['学校', 1]])
+
+  expect(data.get('hanziWordUses:生日')).toBe('2')
+  expect(data.get('hanziWordUses:学校')).toBe('1')
+  expect(data.has('hanziWordUses:中国')).toBe(false)
+  expect(data.has('hanziWordUses:学生')).toBe(false)
+})
+
+it("should reject invalid words for the right reason", () => {
   const web = ['学生', '生日']
   expect(reject('生', web, dictionary)).toBe('too-short')
   expect(reject('shengri', web, dictionary)).toBe('too-short')
@@ -34,7 +61,7 @@ test('recusa palavras inválidas pelo motivo certo', () => {
   expect(reject('日记', web, dictionary)).toBeNull()
 })
 
-test('liga a qualquer palavra da teia, não só à última', () => {
+it("should link to any word in the web, not just the last one", () => {
   const game = new Game(dictionary, 0)
   expect(game.submit('生日')).toBe(true)
   expect(game.submit('学校')).toBe(true) // só combina com 学生
@@ -48,7 +75,7 @@ test('liga a qualquer palavra da teia, não só à última', () => {
   expect(game.points).toBe(3)
 })
 
-test('só o acerto renova o tempo, e a partida acaba no zero', () => {
+it("should renew time only on a hit and end the game at zero", () => {
   const game = new Game(dictionary, 0)
   vi.advanceTimersByTime(60_000)
   game.tick()
@@ -65,7 +92,7 @@ test('só o acerto renova o tempo, e a partida acaba no zero', () => {
   expect(game.phase).toBe('over')
 })
 
-test('palavras dentro do prazo somam combo; recusa e pausa não o quebram', () => {
+it("should build combo for words within the window; rejects and pauses do not break it", () => {
   const game = new Game(dictionary, 0)
   game.submit('生日')
   expect(game.combo).toBe(1)
@@ -89,7 +116,7 @@ test('palavras dentro do prazo somam combo; recusa e pausa não o quebram', () =
   expect(game.bestCombo).toBe(0)
 })
 
-test('a pausa congela o tempo', () => {
+it("should freeze time while paused", () => {
   const game = new Game(dictionary, 0)
   game.start()
   vi.advanceTimersByTime(5_000)
@@ -100,7 +127,7 @@ test('a pausa congela o tempo', () => {
   expect(game.remaining).toBe(25_000)
 })
 
-test('pausar no instante em que o tempo acaba encerra a partida', () => {
+it("should end the game when paused as time runs out", () => {
   const game = new Game(dictionary, 0)
   game.start()
   vi.advanceTimersByTime(TURN_MS)
@@ -112,7 +139,7 @@ test('pausar no instante em que o tempo acaba encerra a partida', () => {
   expect(game.phase).toBe('over')
 })
 
-test('a mensagem guarda dados neutros de idioma', () => {
+it("should store language-neutral data in the message", () => {
   const game = new Game(dictionary, 0)
   expect(game.message).toEqual({ kind: 'start' })
 
@@ -140,7 +167,7 @@ test('a mensagem guarda dados neutros de idioma', () => {
   expect(game.message).toEqual({ kind: 'start' })
 })
 
-test('o relógio para enquanto o dicionário não responde', async () => {
+it("should stop the clock while the dictionary has not responded", async () => {
   const { source, answer } = slow()
   const game = new Game(source, 0)
   game.start()
@@ -161,7 +188,7 @@ test('o relógio para enquanto o dicionário não responde', async () => {
   expect(game.remaining).toBe(15_000)
 })
 
-test('a resposta que chega durante a pausa não solta o relógio', async () => {
+it("should keep the clock stopped when the answer arrives during a pause", async () => {
   const { source, answer } = slow()
   const game = new Game(source, 0)
   const result = game.submit('生日')
@@ -176,7 +203,7 @@ test('a resposta que chega durante a pausa não solta o relógio', async () => {
   expect(game.words).toEqual(['学生', '生日'])
 })
 
-test('reiniciar descarta a palavra em verificação', async () => {
+it("should discard the word being checked on restart", async () => {
   const { source, answer } = slow()
   const game = new Game(source, 0)
   const result = game.submit('生日')
@@ -188,7 +215,7 @@ test('reiniciar descarta a palavra em verificação', async () => {
   expect(game.message).toEqual({ kind: 'start' })
 })
 
-test('a distância conta as ligações pelo caminho mais curto', () => {
+it("should count links by shortest path in distances", () => {
   const graph = new Graph()
   for (const w of ['学生', '生日', '日记', '大学']) graph.add(w)
   const distances = graph.distances(graph.nodes.at(-1)!)
@@ -200,7 +227,7 @@ test('a distância conta as ligações pelo caminho mais curto', () => {
   ])
 })
 
-test('a simulação assenta com a palavra inicial no centro e sem sobreposição', () => {
+it("should settle the simulation with the seed word centered and no overlaps", () => {
   const graph = new Graph()
   for (const w of ['学生', '生日', '学校', '日记', '大学', '学习', '生活']) graph.add(w)
   while (graph.moving) graph.step(true)

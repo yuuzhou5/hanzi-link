@@ -1,35 +1,35 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { GameMessage } from '../game/game.svelte'
 import { detectLocale } from './detect'
 import { messages } from './messages'
 import { translate } from './translate'
 import { LOCALES } from './types'
 
-test('o idioma salvo válido tem prioridade', () => {
+it("should prioritize a valid saved locale", () => {
   expect(detectLocale(['en-US'], 'ko')).toBe('ko')
   expect(detectLocale([], 'pt-BR')).toBe('pt-BR')
 })
 
-test('valor salvo inválido é ignorado', () => {
+it("should ignore an invalid saved value", () => {
   expect(detectLocale(['zh-TW'], 'fr')).toBe('zh-CN')
   expect(detectLocale(['en-US'], 'pt')).toBe('en')
   expect(detectLocale([], '')).toBe('en')
 })
 
-test('casa o idioma do navegador pelo subtag primário', () => {
+it("should match the browser language by primary subtag", () => {
   expect(detectLocale(['pt-PT'], null)).toBe('pt-BR')
   expect(detectLocale(['zh-TW'], null)).toBe('zh-CN')
   expect(detectLocale(['en-GB'], null)).toBe('en')
   expect(detectLocale(['ko-KR'], null)).toBe('ko')
 })
 
-test('usa o primeiro idioma aceito e cai para inglês', () => {
+it("should use the first accepted language and fall back to English", () => {
   expect(detectLocale(['fr-FR', 'ko-KR', 'pt-BR'], null)).toBe('ko')
   expect(detectLocale(['fr-FR', 'de-DE'], null)).toBe('en')
   expect(detectLocale([], null)).toBe('en')
 })
 
-test('inglês e português flexionam plurais', () => {
+it("should pluralize in English and Portuguese", () => {
   expect(messages.en.score(1, 0)).toBe('1 point · best 0')
   expect(messages.en.score(3, 5)).toBe('3 points · best 5')
   expect(messages['pt-BR'].score(1, 0)).toBe('1 ponto · recorde 0')
@@ -48,7 +48,7 @@ test('inglês e português flexionam plurais', () => {
   )
 })
 
-test('chinês e coreano não flexionam plural', () => {
+it("should not pluralize in Chinese and Korean", () => {
   expect(messages['zh-CN'].score(1, 0)).toBe('1 分 · 最高 0')
   expect(messages['zh-CN'].score(3, 5)).toBe('3 分 · 最高 5')
   expect(messages['zh-CN'].accepted('生日', ['学生'])).toBe('生日 已连接到 学生')
@@ -62,7 +62,7 @@ test('chinês e coreano não flexionam plural', () => {
   expect(messages.ko.overBody(2, '学生', 3)).toBe('단어 2개 연결 · 시작 단어 学生 · 최고 기록 3')
 })
 
-test('todos os idiomas têm as mesmas chaves e mensagens parametrizadas', () => {
+it("should give every language the same keys and parameterized messages", () => {
   const keys = Object.keys(messages.en).sort()
   for (const locale of LOCALES) {
     expect(Object.keys(messages[locale]).sort()).toEqual(keys)
@@ -73,7 +73,7 @@ test('todos os idiomas têm as mesmas chaves e mensagens parametrizadas', () => 
   }
 })
 
-test('a mesma mensagem do jogo muda de texto com o idioma', () => {
+it("should change the text of the same game message by language", () => {
   const cases: [GameMessage, string, boolean][] = [
     [{ kind: 'start' }, 'The timer starts when you type', false],
     [{ kind: 'over' }, 'Game over', false],
@@ -98,7 +98,7 @@ afterEach(() => {
   vi.resetModules()
 })
 
-test('o idioma inicial vem do navegador e sobrevive a armazenamento que falha', async () => {
+it("should take the initial locale from the browser and survive failing storage", async () => {
   const broken = () => {
     throw new Error('bloqueado')
   }
@@ -112,7 +112,7 @@ test('o idioma inicial vem do navegador e sobrevive a armazenamento que falha', 
   expect(i18n.locale).toBe('zh-CN')
 })
 
-test('o idioma escolhido é salvo e lido de volta', async () => {
+it("should save the chosen locale and read it back", async () => {
   const store = new Map<string, string>()
   vi.stubGlobal('navigator', { languages: ['en-US'] })
   vi.stubGlobal('localStorage', {

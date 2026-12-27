@@ -21,7 +21,7 @@
   const game = untrack(() => new Game(dictionary, firstSeed))
   let typed = $state('')
   const tutorialKey = 'hanzi-link:tutorial-seen'
-  let modal = $state<'intro' | 'help' | 'over' | 'pause' | null>(null)
+  let modal = $state<'intro' | 'help' | 'over' | 'pause' | 'ranking' | null>(null)
   const intro = $derived(modal === 'intro')
   let height = $state(innerHeight)
   let offset = $state(0)
@@ -39,7 +39,6 @@
   function toggleMenu() {
     if (menuOpen) return closeMenu()
     game.pause()
-    if (over) return
     menuOpen = true
     field.blur()
   }
@@ -80,11 +79,22 @@
     game.restart()
     focusField()
   }
+  const ranking = $derived.by(() => {
+    if (modal !== 'ranking') return []
+    // Uma consulta pendente pode terminar com o ranking aberto.
+    return game.checking ? [] : game.wordRanking()
+  })
+  function showRanking() {
+    menuOpen = false
+    choosing = false
+    game.pause()
+    modal = 'ranking'
+  }
   function help() {
     menuOpen = false
     choosing = false
     game.pause()
-    if (!over) modal = 'help'
+    modal = 'help'
   }
   function closeModal() {
     if (modal === 'intro') {
@@ -241,6 +251,7 @@
         </svg>
       </button>
       <div id="game-actions" class={['actions', { open: menuOpen }]}>
+        <button onclick={showRanking}>{t.ranking}</button>
         <button onclick={help}>{t.howToPlay}</button>
         <button onclick={restart}>{t.restart}</button>
         <select
@@ -276,7 +287,10 @@
     <div class="dock" bind:this={dock}>
       <div role="status">
         {#key game.message}
-          <span class={['message', { bad: message.bad }]}>{message.text}</span>
+          <span class={['message', { bad: message.bad }]}>
+            {message.text}
+            {#if game.message.kind === 'accepted'} · <strong>{t.uses(game.lastUses)}</strong>{/if}
+          </span>
         {/key}
       </div>
       <form onsubmit={submit}>
@@ -321,12 +335,26 @@
         <button onclick={closeModal}>{intro ? t.startPlaying : t.gotIt}</button>
       {/snippet}
     </Modal>
+  {:else if modal === 'ranking'}
+    <Modal title={t.ranking} onclose={closeModal}>
+      <ol class="ranking">
+        {#each ranking as [word, count] (word)}
+          <li><strong lang="zh-CN">{word}</strong><span>{t.uses(count)}</span></li>
+        {:else}
+          <li class="empty">{game.message.kind === 'checking' ? message.text : t.emptyRanking}</li>
+        {/each}
+      </ol>
+      {#snippet actions()}
+        <button onclick={closeModal}>{t.gotIt}</button>
+      {/snippet}
+    </Modal>
   {:else if modal === 'over'}
     <Modal title={t.overTitle} onclose={() => (modal = null)}>
       <p>
         {t.overBody(game.points, seed, game.record)}
         {#if game.bestCombo > 1}{t.bestCombo(game.bestCombo)}{/if}
       </p>
+      <button class="ranking-link" onclick={showRanking}>{t.ranking}</button>
       {#snippet actions()}
         <button onclick={() => (modal = null)}>{t.viewWeb}</button>
         <button onclick={restart}>{t.playAgain}</button>
@@ -492,6 +520,32 @@
     width: min(520px, calc(100% - 24px));
     text-align: center;
   }
+  .ranking {
+    margin: 0;
+    padding: 0;
+    max-height: 55dvh;
+    overflow: auto;
+    list-style-position: inside;
+    font-variant-numeric: tabular-nums;
+  }
+  .ranking li {
+    padding: 9px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .ranking .empty {
+    list-style: none;
+    border: none;
+  }
+  .ranking span {
+    float: right;
+    color: #397097;
+  }
+  .ranking-link {
+    padding: 0;
+    background: transparent;
+    color: #397097;
+    text-decoration: underline;
+  }
   .message {
     display: inline-block;
     min-height: 32px;
@@ -559,13 +613,13 @@
       transform: translateX(6px);
     }
   }
-  @media (max-width: 960px) {
+  @media (max-width: 1160px) {
     form button {
       padding: 0 16px;
       font-size: 15px;
     }
   }
-  @media (max-width: 960px), (pointer: coarse) {
+  @media (max-width: 1160px), (pointer: coarse) {
     h1 {
       display: none;
     }

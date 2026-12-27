@@ -5,6 +5,9 @@ export interface Messages {
   loading: string
   loadError: string
   menu: string
+  ranking: string
+  emptyRanking: string
+  uses: (n: number) => string
   howToPlay: string
   restart: string
   language: string

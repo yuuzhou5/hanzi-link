@@ -39,6 +39,7 @@ const ptBR: Messages = {
   overTitle: 'Tempo esgotado',
   overBody: (words, seed, record) =>
     `Você ligou ${words} ${words === 1 ? 'palavra' : 'palavras'} a ${seed}. Seu recorde é ${record}.`,
+  bestCombo: (combo) => `Maior combo: x${combo}.`,
   viewWeb: 'Ver a teia',
 }
 

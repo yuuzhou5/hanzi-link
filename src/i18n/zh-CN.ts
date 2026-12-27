@@ -36,6 +36,7 @@ const zhCN: Messages = {
   resume: '继续',
   overTitle: '时间到',
   overBody: (words, seed, record) => `你从 ${seed} 出发连接了 ${words} 个词。最高纪录：${record}。`,
+  bestCombo: (combo) => `最高连击：x${combo}。`,
   viewWeb: '查看词网',
 }
 

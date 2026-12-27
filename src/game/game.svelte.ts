@@ -3,6 +3,8 @@ import { reject, type Rejection } from './rules'
 import { SEEDS } from './seeds'
 
 export const TURN_MS = 30_000
+/** Prazo desde o último acerto para a próxima palavra continuar o combo. */
+export const COMBO_MS = 6_000
 const RECORD_KEY = 'hanziBest'
 
 type Phase = 'ready' | 'playing' | 'paused' | 'over'
@@ -45,6 +47,12 @@ export class Game {
   message = $state.raw<GameMessage>({ kind: 'start' })
   points = $derived(this.words.length - 1)
 
+  /** Acertos seguidos dentro do prazo; o primeiro conta 1. */
+  combo = $state(0)
+  bestCombo = $state(0)
+  /** Quanto resta do prazo do combo, de 1 a 0. */
+  comboLeft = $derived(Math.max(0, 1 - (TURN_MS - this.remaining) / COMBO_MS))
+
   /** Há uma palavra esperando o dicionário; o relógio fica parado. */
   checking = $state(false)
 
@@ -66,6 +74,8 @@ export class Game {
     this.graph.add(first)
     this.round++
     this.checking = false
+    this.combo = 0
+    this.bestCombo = 0
     // se falhar, o dicionário completo responde quando chegar
     this.dictionary.loadSeed(first).catch(() => {})
     this.phase = 'ready'
@@ -127,6 +137,8 @@ export class Game {
       this.message = { kind: 'rejected', reason, word }
       return false
     }
+    this.combo = this.comboLeft > 0 ? this.combo + 1 : 1
+    this.bestCombo = Math.max(this.bestCombo, this.combo)
     const near = this.graph.add(word)
     if (this.points > this.record) {
       this.record = this.points

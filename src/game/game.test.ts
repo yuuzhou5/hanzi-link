@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Game, TURN_MS, type WordSource } from './game.svelte'
+import { COMBO_MS, Game, TURN_MS, type WordSource } from './game.svelte'
 import { Graph } from './graph.svelte'
 import { reject } from './rules'
 
@@ -63,6 +63,30 @@ test('só o acerto renova o tempo, e a partida acaba no zero', () => {
   vi.advanceTimersByTime(TURN_MS)
   expect(game.submit('日记')).toBe(false)
   expect(game.phase).toBe('over')
+})
+
+test('palavras dentro do prazo somam combo; recusa e pausa não o quebram', () => {
+  const game = new Game(dictionary, 0)
+  game.submit('生日')
+  expect(game.combo).toBe(1)
+  vi.advanceTimersByTime(COMBO_MS - 1)
+  game.submit('中国')
+  game.pause()
+  vi.advanceTimersByTime(60_000)
+  game.resume()
+  game.submit('学校')
+  expect(game.combo).toBe(2)
+
+  vi.advanceTimersByTime(COMBO_MS)
+  game.tick()
+  expect(game.comboLeft).toBe(0)
+  game.submit('大学')
+  expect(game.combo).toBe(1)
+  expect(game.bestCombo).toBe(2)
+
+  game.restart()
+  expect(game.combo).toBe(0)
+  expect(game.bestCombo).toBe(0)
 })
 
 test('a pausa congela o tempo', () => {
@@ -162,6 +186,18 @@ test('reiniciar descarta a palavra em verificação', async () => {
   expect(game.checking).toBe(false)
   expect(game.words).toHaveLength(1)
   expect(game.message).toEqual({ kind: 'start' })
+})
+
+test('a distância conta as ligações pelo caminho mais curto', () => {
+  const graph = new Graph()
+  for (const w of ['学生', '生日', '日记', '大学']) graph.add(w)
+  const distances = graph.distances(graph.nodes.at(-1)!)
+  expect([...distances].map(([n, d]) => [n.word, d])).toEqual([
+    ['大学', 0],
+    ['学生', 1],
+    ['生日', 2],
+    ['日记', 3],
+  ])
 })
 
 test('a simulação assenta com a palavra inicial no centro e sem sobreposição', () => {

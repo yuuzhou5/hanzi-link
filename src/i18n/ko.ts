@@ -38,6 +38,7 @@ const ko: Messages = {
   overTitle: '시간 종료',
   overBody: (words, seed, record) =>
     `단어 ${words}개 연결 · 시작 단어 ${seed} · 최고 기록 ${record}`,
+  bestCombo: (combo) => `· 최대 콤보 x${combo}`,
   viewWeb: '단어 웹 보기',
 }
 

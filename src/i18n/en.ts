@@ -39,6 +39,7 @@ const en: Messages = {
   overTitle: 'Time is up',
   overBody: (words, seed, record) =>
     `You linked ${words} ${words === 1 ? 'word' : 'words'} to ${seed}. Your best is ${record}.`,
+  bestCombo: (combo) => `Best combo: x${combo}.`,
   viewWeb: 'View web',
 }
 

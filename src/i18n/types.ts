@@ -33,5 +33,6 @@ export interface Messages {
   pauseBody: string
   resume: string
   overBody: (words: number, seed: string, record: number) => string
+  bestCombo: (combo: number) => string
   viewWeb: string
 }

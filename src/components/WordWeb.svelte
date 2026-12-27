@@ -9,14 +9,19 @@
   interface Props {
     graph: Graph
     typed: string
+    /** Acertos seguidos; do x5 em diante, a palavra nova solta uma onda. */
+    combo: number
     /** Partida encerrada: enquadra a teia inteira. */
     overview: boolean
     /** Faixa vertical livre entre o cronômetro e o campo de texto. */
     area: () => { top: number; bottom: number }
   }
-  let { graph, typed, overview, area }: Props = $props()
+  let { graph, typed, combo, overview, area }: Props = $props()
 
   const MIN_ZOOM = 0.2
+  const WAVE_COMBO = 5
+  /** Tempo que a onda leva para atravessar cada ligação. */
+  const WAVE_STEP = 110
   const still = new MediaQuery('prefers-reduced-motion: reduce')
   const phone = new MediaQuery('(max-width: 600px), (pointer: coarse) and (max-height: 500px)')
   // zoom da palavra inicial sozinha, máximo da teia e mínimo com texto legível
@@ -125,6 +130,7 @@
     // as palavras que receberam a nova ligação dão um pulinho
     const last = nodes.at(-1)
     if (still.current) return
+    if (last && combo >= WAVE_COMBO) return wave(last)
     for (const { from, to } of links) {
       if (to !== last) continue
       nodeEls
@@ -133,6 +139,32 @@
         ?.animate({ transform: ['scale(1)', 'scale(1.14)', 'scale(1)'] }, 350)
     }
   })
+
+  /** O pulinho corre pela teia a partir da palavra nova, perdendo força com a distância. */
+  function wave(origin: WordNode) {
+    const distances = graph.distances(origin)
+    for (const [node, distance] of distances) {
+      if (!distance) continue // a própria palavra nova já tem a animação de entrada
+      const scale = 1 + Math.max(0.08, 0.28 - distance * 0.04)
+      nodeEls
+        .get(node)
+        ?.querySelector('.body')
+        ?.animate(
+          { transform: ['scale(1)', `scale(${scale})`, 'scale(1)'] },
+          { duration: 400, delay: (distance - 1) * WAVE_STEP, easing: 'ease-out' },
+        )
+    }
+    for (const link of links) {
+      if (link.to === origin) continue // ainda está sendo desenhada
+      const distance = Math.min(distances.get(link.from)!, distances.get(link.to)!)
+      linkEls
+        .get(link)
+        ?.animate(
+          { strokeOpacity: [0.38, 1, 0.38] },
+          { duration: 400, delay: (distance - 0.5) * WAVE_STEP, easing: 'ease-out' },
+        )
+    }
+  }
 
   // Arrastar move, roda ou pinça aproxima; a próxima palavra reenquadra.
   const pointers = new Map<number, { x: number; y: number }>()

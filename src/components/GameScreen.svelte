@@ -54,6 +54,7 @@
 
   let field: HTMLInputElement
   let status: HTMLElement
+  let clock: HTMLElement
   let dock: HTMLElement
 
   const t = $derived(messages[i18n.locale])
@@ -169,6 +170,18 @@
   }
 
   $effect(() => {
+    // o cronômetro leva um soco a cada palavra do combo, mais forte até o x6
+    const { combo } = game
+    if (combo < 2 || reducedMotion) return
+    const scale = 1 + Math.min(combo, 6) * 0.06
+    const tilt = combo % 2 ? 3 : -3
+    clock.animate(
+      { transform: ['none', `scale(${scale}) rotate(${tilt}deg)`, 'none'], offset: [0, 0.3, 1] },
+      { duration: 350, easing: 'ease-out' },
+    )
+  })
+
+  $effect(() => {
     if (!over) return
     typed = ''
     menuOpen = false
@@ -209,7 +222,7 @@
 
 <svelte:window onpointerdown={dismissMenu} onfocusin={dismissMenu} onkeydown={onWindowKeydown} />
 <main class={{ over }}>
-  <WordWeb graph={game.graph} {typed} overview={over} {area} />
+  <WordWeb graph={game.graph} {typed} combo={game.combo} overview={over} {area} />
 
   <div class={['hud', { compact: height < 560 }]} style:top="{offset}px" style:height="{height}px">
     <div class="bar"><i style:transform="scaleX({game.remaining / TURN_MS})"></i></div>
@@ -246,8 +259,16 @@
     </nav>
 
     <div class="status" bind:this={status}>
-      <div class={['time', { low: game.phase === 'playing' && seconds <= 5 }]} role="timer">
-        00:{String(seconds).padStart(2, '0')}
+      <div class="clock" bind:this={clock}>
+        <div class={['time', { low: game.phase === 'playing' && seconds <= 5 }]} role="timer">
+          00:{String(seconds).padStart(2, '0')}
+        </div>
+        {#if game.combo > 1 && game.comboLeft > 0}
+          <div class="combo" aria-hidden="true">
+            x{game.combo}
+            <i style:transform="scaleX({game.comboLeft})"></i>
+          </div>
+        {/if}
       </div>
       <div class="score">{t.score(game.points, game.record)}</div>
     </div>
@@ -302,7 +323,10 @@
     </Modal>
   {:else if modal === 'over'}
     <Modal title={t.overTitle} onclose={() => (modal = null)}>
-      <p>{t.overBody(game.points, seed, game.record)}</p>
+      <p>
+        {t.overBody(game.points, seed, game.record)}
+        {#if game.bestCombo > 1}{t.bestCombo(game.bestCombo)}{/if}
+      </p>
       {#snippet actions()}
         <button onclick={() => (modal = null)}>{t.viewWeb}</button>
         <button onclick={restart}>{t.playAgain}</button>
@@ -425,6 +449,28 @@
     transform: translateX(-50%);
     text-align: center;
     white-space: nowrap;
+  }
+  .clock {
+    position: relative;
+    width: fit-content;
+    margin: 0 auto;
+  }
+  .combo {
+    /* fora do fluxo: o cronômetro não sai do centro */
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    translate: 0 -50%;
+    font-size: 32px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .combo i {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: #fff;
+    transform-origin: left;
   }
   .time {
     font-size: 76px;
@@ -561,6 +607,10 @@
     .time {
       font-size: 52px;
     }
+    .combo {
+      left: calc(100% + 8px);
+      font-size: 22px;
+    }
     .score {
       font-size: 14px;
     }
@@ -597,8 +647,19 @@
       align-items: center;
       gap: 12px;
     }
+    .compact .clock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
     .compact .time {
       font-size: 26px;
+    }
+    .compact .combo {
+      position: static;
+      translate: none;
+      font-size: 18px;
     }
     .compact .score {
       white-space: normal;

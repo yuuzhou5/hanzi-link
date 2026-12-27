@@ -65,6 +65,19 @@ export class Graph {
     return near
   }
 
+  /** Quantas ligações separam cada palavra de `start`. */
+  distances(start: WordNode): Map<WordNode, number> {
+    const found = new Map([[start, 0]])
+    // o Map também percorre o que entra durante o laço: é a fila da busca em largura
+    for (const [node, distance] of found) {
+      for (const { from, to } of this.links) {
+        const next = from === node ? to : to === node ? from : undefined
+        if (next && !found.has(next)) found.set(next, distance + 1)
+      }
+    }
+    return found
+  }
+
   /** Avança um quadro. `wide` espalha a teia na horizontal. */
   step(wide: boolean) {
     const { nodes, links, alpha } = this

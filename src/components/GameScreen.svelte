@@ -528,9 +528,6 @@
     max-height: 55dvh;
     overflow: auto;
   }
-  .ranking.scrollable {
-    padding-right: 12px;
-  }
   .ranking {
     margin: 0;
     padding: 0;
@@ -540,6 +537,9 @@
   .ranking li {
     padding: 9px 0;
     border-bottom: 1px solid #eee;
+  }
+  .ranking.scrollable li {
+    padding-right: 24px;
   }
   .ranking .empty {
     list-style: none;

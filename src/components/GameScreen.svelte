@@ -79,6 +79,8 @@
     game.restart()
     focusField()
   }
+  let visibleHeight = $state(0)
+  let listHeight = $state(0)
   const ranking = $derived.by(() => {
     if (modal !== 'ranking') return []
     // Uma consulta pendente pode terminar com o ranking aberto.
@@ -337,13 +339,15 @@
     </Modal>
   {:else if modal === 'ranking'}
     <Modal title={t.ranking} onclose={closeModal}>
-      <ol class="ranking">
-        {#each ranking as [word, count] (word)}
-          <li><strong lang="zh-CN">{word}</strong><span>{t.uses(count)}</span></li>
-        {:else}
-          <li class="empty">{game.message.kind === 'checking' ? message.text : t.emptyRanking}</li>
-        {/each}
-      </ol>
+      <div class="ranking-scroll" bind:clientHeight={visibleHeight}>
+        <ol class={["ranking", { scrollable: listHeight > visibleHeight }]} bind:clientHeight={listHeight}>
+          {#each ranking as [word, count] (word)}
+            <li><strong lang="zh-CN">{word}</strong><span>{t.uses(count)}</span></li>
+          {:else}
+            <li class="empty">{game.message.kind === 'checking' ? message.text : t.emptyRanking}</li>
+          {/each}
+        </ol>
+      </div>
       {#snippet actions()}
         <button onclick={closeModal}>{t.gotIt}</button>
       {/snippet}
@@ -520,11 +524,16 @@
     width: min(520px, calc(100% - 24px));
     text-align: center;
   }
+  .ranking-scroll {
+    max-height: 55dvh;
+    overflow: auto;
+  }
+  .ranking.scrollable {
+    padding-right: 12px;
+  }
   .ranking {
     margin: 0;
     padding: 0;
-    max-height: 55dvh;
-    overflow: auto;
     list-style-position: inside;
     font-variant-numeric: tabular-nums;
   }

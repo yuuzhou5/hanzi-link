@@ -1,4 +1,4 @@
-export const LOCALES = ['en', 'pt-BR', 'zh-CN', 'ko'] as const
+export const LOCALES = ['en', 'pt-BR', 'zh-CN', 'ko', 'ru'] as const
 export type Locale = (typeof LOCALES)[number]
 
 export interface Messages {

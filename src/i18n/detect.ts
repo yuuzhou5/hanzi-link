@@ -5,6 +5,7 @@ const PRIMARY: Record<string, Locale> = {
   pt: 'pt-BR',
   zh: 'zh-CN',
   ko: 'ko',
+  ru: 'ru',
 }
 
 export function isLocale(value: string | null): value is Locale {

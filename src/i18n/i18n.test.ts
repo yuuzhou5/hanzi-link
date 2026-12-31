@@ -129,3 +129,17 @@ it("should save the chosen locale and read it back", async () => {
   second.initLocale()
   expect(second.i18n.locale).toBe('pt-BR')
 })
+
+it("should detect Russian and respect a saved Russian preference", () => {
+  expect(detectLocale(['ru-RU'], null)).toBe('ru')
+  expect(detectLocale(['en-US'], 'ru')).toBe('ru')
+})
+
+it("should use Russian plural forms for counts and scores", () => {
+  expect(messages.ru.score(21, 30)).toBe('21 очко · рекорд 30')
+  expect(messages.ru.score(22, 30)).toBe('22 очка · рекорд 30')
+  expect(messages.ru.score(12, 30)).toBe('12 очков · рекорд 30')
+  expect(messages.ru.uses(4)).toBe('4 раза')
+  expect(messages.ru.accepted('大学', ['学生', '学校'])).toBe('大学 · 2 связи')
+  expect(messages.ru.overBody(11, '学生', 30)).toContain('11 слов')
+})

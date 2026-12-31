@@ -9,11 +9,12 @@
   import enVideo from '../tutorial/en.mp4'
   import koVideo from '../tutorial/ko.mp4'
   import ptVideo from '../tutorial/pt-BR.mp4'
+  import ruVideo from '../tutorial/ru.mp4'
   import zhVideo from '../tutorial/zh-CN.mp4'
   import Modal from './Modal.svelte'
   import WordWeb from './WordWeb.svelte'
 
-  const tutorials = { en: enVideo, ko: koVideo, 'pt-BR': ptVideo, 'zh-CN': zhVideo }
+  const tutorials = { en: enVideo, ko: koVideo, ru: ruVideo, 'pt-BR': ptVideo, 'zh-CN': zhVideo }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let { dictionary, seed: firstSeed }: { dictionary: WordSource; seed: number } = $props()
